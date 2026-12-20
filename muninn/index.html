@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Muninn</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <span class="logo">Muninn</span>
+    <span id="rtt" class="rtt off">offline</span>
+  </header>
+
+  <main>
+    <section id="tab-trackpad" class="tab" hidden><p class="stub">Trackpad &amp; gyro air-mouse arrive in Phase 2.</p></section>
+
+    <section id="tab-files" class="tab" hidden>
+      <div id="crumbs" class="crumbs"></div>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search in this folder" enterkeyhint="search">
+        <button id="btn-upload">Upload</button>
+        <button id="btn-mkdir">New folder</button>
+        <input id="file-input" type="file" multiple hidden>
+      </div>
+      <div id="uploads"></div>
+      <ul id="filelist" class="filelist"></ul>
+      <p id="files-msg" class="msg"></p>
+    </section>
+
+    <section id="tab-apps" class="tab" hidden><p class="stub">Strawberry, Steam &amp; app adapters arrive in Phase 3.</p></section>
+    <section id="tab-terminal" class="tab" hidden><p class="stub">Sandboxed terminal arrives in Phase 2.</p></section>
+
+    <section id="tab-connect" class="tab" hidden>
+      <div id="connect-unpaired" hidden>
+        <h2>Pair with your PC</h2>
+        <p class="hint">On the PC run <code>python -m huginn pair</code> and scan the QR code, or type the code here.</p>
+        <label>Device name <input id="device-name" value="Nothing Phone" maxlength="64"></label>
+        <label>Pairing code <input id="pair-code" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+        <button id="btn-pair" class="primary">Pair</button>
+      </div>
+      <div id="connect-paired" hidden>
+        <h2>Connected</h2>
+        <dl id="connect-info"></dl>
+        <h3>Paired devices</h3>
+        <ul id="device-list" class="filelist"></ul>
+        <button id="btn-unpair" class="danger">Forget this PC on this phone</button>
+      </div>
+      <p id="connect-msg" class="msg"></p>
+    </section>
+  </main>
+
+  <nav id="tabs">
+    <button data-tab="trackpad">Trackpad</button>
+    <button data-tab="files">Files</button>
+    <button data-tab="apps">Apps</button>
+    <button data-tab="terminal">Terminal</button>
+    <button data-tab="connect">Connect</button>
+  </nav>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

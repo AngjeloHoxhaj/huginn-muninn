@@ -1,0 +1,20 @@
+# ~/.config/huginn/config.yaml
+server:
+  host: 0.0.0.0        # use 127.0.0.1 if you only reach Huginn via Tailscale serve / a reverse proxy
+  port: 8000
+  tls_cert: null       # set both to enable HTTPS (see scripts/make-cert.sh)
+  tls_key: null
+
+# Allowlisted roots. The phone can ONLY see these (symlinks leaving a root are blocked).
+roots:
+  Downloads: ~/Downloads
+  Documents: ~/Documents
+  Inbox: ~/Huginn-Inbox   # created automatically; where phone uploads land by default
+
+uploads:
+  max_bytes: 68719476736  # 64 GiB
+
+pairing:
+  ttl_seconds: 300
+
+# state_dir: ~/.local/share/huginn   # devices.json (hashed tokens), secret.key, uploads/, trash/

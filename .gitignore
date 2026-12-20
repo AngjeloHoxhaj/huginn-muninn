@@ -1,0 +1,24 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments & PyCharm
+.venv/
+venv/
+ENV/
+.idea/
+
+# Environment / secrets / certs
+.env
+*.pem
+*.crt
+*.key
+
+# Build / test / OS artifacts
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.coverage
+.DS_Store
