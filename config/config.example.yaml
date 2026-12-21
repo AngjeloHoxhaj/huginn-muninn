@@ -2,8 +2,8 @@
 server:
   host: 0.0.0.0        # use 127.0.0.1 if you only reach Huginn via Tailscale serve / a reverse proxy
   port: 8000
-  tls_cert: null       # set both to enable HTTPS (see scripts/make-cert.sh)
-  tls_key: null
+  tls_cert: /home/aggelos/.config/huginn/tls/huginn.pem
+  tls_key: /home/aggelos/.config/huginn/tls/huginn-key.pem
 
 # Allowlisted roots. The phone can ONLY see these (symlinks leaving a root are blocked).
 roots:
