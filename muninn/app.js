@@ -1,4 +1,6 @@
 import { Sha256 } from "./sha256.js";
+import "./trackpad.js";   // Phase 2: self-initialising tab modules
+import "./terminal.js";
 
 // ---------- helpers (no innerHTML anywhere: file names are untrusted) ----------
 const $ = (s, r = document) => r.querySelector(s);
@@ -55,6 +57,7 @@ function showTab(name) {
   document.querySelectorAll(".tab").forEach((s) => (s.hidden = s.id !== `tab-${name}`));
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   location.replace(`#${name}`.replace("#pair", "#connect"));
+  document.dispatchEvent(new CustomEvent("muninn:tab", { detail: name }));
   if (name === "files" && auth.token) loadDir(state.cwd);
   if (name === "connect") renderConnect();
 }

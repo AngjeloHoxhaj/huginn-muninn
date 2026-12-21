@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import __version__, files, uploads
+from . import __version__, files, input_ws, terminal, uploads
 from .auth import Device
 from .config import Config
 from .sandbox import SandboxError
@@ -82,6 +82,8 @@ def create_app(config: Config) -> FastAPI:
     services = build_services(config)
     app = FastAPI(title="Huginn", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.services = services
+    # Fail fast (with a clear message) if config.yaml contains an invalid terminal action.
+    app.state.terminal_registry = terminal.build_registry(config.terminal)
 
     @app.exception_handler(SandboxError)
     async def sandbox_error(_: Request, exc: SandboxError):
@@ -90,6 +92,8 @@ def create_app(config: Config) -> FastAPI:
     app.include_router(build_api())
     app.include_router(files.router)
     app.include_router(uploads.router)
+    app.include_router(input_ws.router)
+    app.include_router(terminal.router)
 
     @app.websocket("/ws")
     async def ws_endpoint(ws: WebSocket):

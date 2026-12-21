@@ -23,6 +23,26 @@ def default_config_path() -> Path:
 
 
 @dataclass
+class InputConfig:
+    enabled: bool = True
+    backend: str = "auto"          # auto | x11 | mock
+    display: str | None = None     # falls back to $DISPLAY, then ":0"
+    max_rate_hz: int = 120
+    sensitivity: float = 1.0
+    acceleration: float = 0.6
+    scroll_step_px: int = 40
+
+
+@dataclass
+class TerminalConfig:
+    actions: list[dict[str, Any]] = field(default_factory=list)  # merged over built-ins
+    raw_enabled: bool = False
+    raw_shell: str | None = None
+    default_timeout: int = 30
+    max_output_bytes: int = 512 * 1024
+
+
+@dataclass
 class Config:
     host: str = "0.0.0.0"
     port: int = 8000
@@ -33,6 +53,8 @@ class Config:
     muninn_dir: Path = REPO_ROOT / "muninn"
     max_upload_bytes: int = 64 * 1024**3
     pairing_ttl_seconds: int = 300
+    input: InputConfig = field(default_factory=InputConfig)
+    terminal: TerminalConfig = field(default_factory=TerminalConfig)
 
     @property
     def tls_enabled(self) -> bool:
@@ -60,6 +82,8 @@ def load_config(path: Path | None = None) -> Config:
     server = raw.get("server") or {}
     uploads = raw.get("uploads") or {}
     pairing = raw.get("pairing") or {}
+    inp = raw.get("input") or {}
+    term = raw.get("terminal") or {}
     roots_raw = raw.get("roots") or _default_roots()
 
     roots: dict[str, Path] = {}
@@ -80,6 +104,22 @@ def load_config(path: Path | None = None) -> Config:
         roots=roots,
         max_upload_bytes=int(uploads.get("max_bytes", 64 * 1024**3)),
         pairing_ttl_seconds=int(pairing.get("ttl_seconds", 300)),
+        input=InputConfig(
+            enabled=bool(inp.get("enabled", True)),
+            backend=str(inp.get("backend", "auto")),
+            display=inp.get("display"),
+            max_rate_hz=max(10, min(240, int(inp.get("max_rate_hz", 120)))),
+            sensitivity=float(inp.get("sensitivity", 1.0)),
+            acceleration=float(inp.get("acceleration", 0.6)),
+            scroll_step_px=max(1, int(inp.get("scroll_step_px", 40))),
+        ),
+        terminal=TerminalConfig(
+            actions=list(term.get("actions") or []),
+            raw_enabled=bool(term.get("raw_enabled", False)),
+            raw_shell=term.get("raw_shell"),
+            default_timeout=int(term.get("default_timeout", 30)),
+            max_output_bytes=int(term.get("max_output_bytes", 512 * 1024)),
+        ),
     )
     if raw.get("state_dir"):
         cfg.state_dir = Path(str(raw["state_dir"])).expanduser()

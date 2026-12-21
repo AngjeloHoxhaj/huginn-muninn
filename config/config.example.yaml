@@ -17,4 +17,33 @@ uploads:
 pairing:
   ttl_seconds: 300
 
-# state_dir: ~/.local/share/huginn   # devices.json (hashed tokens), secret.key, uploads/, trash/
+# ---- Phase 2 ------------------------------------------------------------
+input:                     # touchpad / air-mouse
+  enabled: true
+  backend: auto            # auto | x11 | mock (mock = dry-run, records events only)
+  # display: ":0"          # only needed if Huginn cannot see $DISPLAY (systemd user service)
+  max_rate_hz: 120         # pointer updates per second (server flush rate; 60-120 is typical)
+  sensitivity: 1.0         # server-side gain, on top of the slider in Muninn
+  acceleration: 0.6        # 0 = linear; higher = faster flicks travel further
+  scroll_step_px: 40       # finger travel per wheel notch
+
+terminal:
+  raw_enabled: false       # DANGER: true allows a full interactive shell from the phone
+  # raw_shell: /bin/bash
+  default_timeout: 30      # seconds per quick-action
+  max_output_bytes: 524288 # a quick-action is stopped if it prints more than this
+  # Quick-actions are added to the built-ins (uptime, memory, disk, top-cpu, git-status);
+  # an entry with the same name replaces the built-in. argv is run WITHOUT a shell.
+  # {placeholders} must be declared under params; values must match `choices` or `pattern`
+  # (full match) and may not start with '-'.
+  actions:
+    - name: restart-pipewire
+      label: Restart audio
+      argv: [systemctl, --user, restart, "{unit}"]
+      params:
+        unit: {choices: [pipewire, pipewire-pulse, wireplumber]}
+    - name: git-status-project
+      label: Git status (project)
+      argv: [git, -C, "{repo}", status, -sb]
+      params:
+        repo: {choices: [/home/you/projects/example]}

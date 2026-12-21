@@ -1,6 +1,6 @@
 // App-shell cache only. /api and /ws are never cached.
-const CACHE = "muninn-shell-v1";
-const SHELL = ["./", "index.html", "app.js", "sha256.js", "style.css", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE = "muninn-shell-v2";
+const SHELL = ["./", "index.html", "app.js", "common.js", "trackpad.js", "terminal.js", "sha256.js", "style.css", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

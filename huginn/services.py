@@ -5,10 +5,11 @@ import asyncio
 import os
 from dataclasses import dataclass, field
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, WebSocket
 
 from .auth import Device, DeviceStore, PairingManager, load_or_create_secret
 from .config import Config
+from .input_backends import InputService
 from .sandbox import Sandbox
 
 
@@ -19,6 +20,7 @@ class Services:
     devices: DeviceStore
     pairing: PairingManager
     secret: bytes
+    input: InputService
     upload_locks: dict[str, asyncio.Lock] = field(default_factory=dict)
 
     @property
@@ -44,6 +46,7 @@ def build_services(config: Config) -> Services:
         devices=DeviceStore(state / "devices.json"),
         pairing=PairingManager(config.pairing_ttl_seconds),
         secret=load_or_create_secret(state / "secret.key"),
+        input=InputService(config.input),
     )
 
 
@@ -68,3 +71,9 @@ def require_loopback(request: Request) -> None:
     host = request.client.host if request.client else ""
     if host not in ("127.0.0.1", "::1"):
         raise HTTPException(403, "this endpoint is only available from the host machine")
+
+
+def ws_device(ws: WebSocket) -> Device | None:
+    """Authenticate a WebSocket handshake (token in the query string)."""
+    svc: Services = ws.app.state.services
+    return svc.devices.verify(ws.query_params.get("token"))

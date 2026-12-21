@@ -29,3 +29,24 @@ code { background:var(--panel); padding:1px 6px; border-radius:6px; }
 .upload-row { margin:6px 0; font-size:13px; color:var(--dim); }
 .bar { height:4px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:3px; } .bar i { display:block; height:100%; width:0; background:var(--accent); }
 dl { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; color:var(--dim); } dd { margin:0; color:var(--fg); }
+
+/* ---- Phase 2: trackpad ---- */
+.banner { background:#2a1210; border:1px solid var(--accent); color:#ffb4ae; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:14px; }
+.pad { position:relative; height:46vh; min-height:220px; background:var(--panel); border:1px solid var(--line); border-radius:16px; touch-action:none; user-select:none; -webkit-user-select:none; display:flex; align-items:center; justify-content:center; text-align:center; }
+.pad.disabled { opacity:.35; pointer-events:none; }
+.pad-hint { color:var(--dim); pointer-events:none; padding:0 16px; } .pad-hint small { font-size:12px; }
+.tp-buttons { display:flex; gap:8px; margin:10px 0; } .tp-buttons button { flex:1; padding:16px 0; touch-action:none; user-select:none; -webkit-user-select:none; }
+.tp-buttons button:active { background:var(--line); }
+.tp-gyro-row { display:flex; gap:8px; } .tp-gyro-row button { flex:1; }
+button.danger-solid { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+.tp-settings { margin-top:12px; color:var(--dim); } .tp-settings summary { padding:8px 0; }
+.tp-settings label { display:block; } select { font:inherit; color:var(--fg); background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px; width:100%; margin-top:4px; }
+label.check { display:flex; align-items:center; gap:10px; } label.check input { width:auto; margin:0; }
+input[type=range] { padding:0; }
+
+/* ---- Phase 2: terminal ---- */
+.actions-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; margin-bottom:10px; }
+.actions-grid button:disabled, .toolbar button:disabled { opacity:.4; }
+.term-form { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:10px; }
+.term-out { height:42vh; overflow:auto; background:#050506; border:1px solid var(--line); border-radius:12px; padding:10px; margin:6px 0 0; font:13px/1.35 ui-monospace, "DejaVu Sans Mono", monospace; white-space:pre-wrap; word-break:break-all; }
+.term-out .line { min-height:1.35em; } .term-out .line.err { color:#ff8a80; }
