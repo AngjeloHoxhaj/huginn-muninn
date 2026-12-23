@@ -24,10 +24,11 @@ flowchart LR
 ```
 huginn/        app.py auth.py sandbox.py files.py uploads.py config.py services.py __main__.py
                input_backends.py (port + X11/mock adapters) input_ws.py terminal.py
-muninn/        index.html app.js common.js trackpad.js terminal.js sha256.js style.css sw.js manifest.webmanifest
+muninn/        index.html app.js common.js trackpad.js tilt.js terminal.js termkeys.js sha256.js style.css sw.js
+               manifest.webmanifest vendor/ (xterm.js + fit addon, MIT, loaded only when you open Terminal)
 config/        config.example.yaml
 scripts/       install-user-service.sh  make-cert.sh  gen_icons.py
-tests/         sandbox, auth, files/uploads API, input (mock + real Xvfb), terminal
+tests/         sandbox, auth, files/uploads API, input (mock + real Xvfb), terminal + PTY; tests/js (tilt maths, Shift/Ctrl keys)
 ```
 
 ## Install (Linux Mint Cinnamon)
@@ -42,19 +43,32 @@ If `ufw` is on: `sudo ufw allow from 192.168.0.0/16 to any port 8000 proto tcp`.
 ## Phone
 1. Phone on the same Wi-Fi (or Tailscale). Scan the QR / open the printed URL in Chrome.
 2. Muninn pairs automatically and opens **Files**. Upload into `Inbox` (or any folder).
-3. **PWA install needs HTTPS** (Chrome only installs + runs service workers on secure origins):
-   `sudo apt install mkcert libnss3-tools && ./scripts/make-cert.sh`, add the two `tls_*` lines it prints,
-   restart, install `rootCA.pem` on the phone, re-pair via the `https://` URL, then Chrome menu -> *Install app*.
-   Over plain HTTP everything works in the browser tab, but there is no installable PWA/offline shell.
+3. **Tilt, PWA install and the service worker need HTTPS.** See *HTTPS without the "not private" warning* below.
+   Over plain HTTP everything else works in the browser tab.
+
+## HTTPS without the "not private" warning
+Chrome warns because it does not trust the certificate's CA. Fix it once:
+```bash
+sudo apt install mkcert libnss3-tools
+./scripts/make-cert.sh        # makes the cert, copies the PUBLIC rootCA.pem into ~/Huginn-Inbox, prints the config lines
+```
+Add the `tls_cert` / `tls_key` lines it prints under `server:` in `~/.config/huginn/config.yaml`, then
+`systemctl --user restart huginn`. On the phone: open `https://<pc-ip>:8000` and choose *Advanced -> Proceed*
+(this one time), download `rootCA.pem` from Files -> Inbox, then
+*Settings -> Security & privacy -> More security & privacy -> Encryption & credentials -> Install a certificate -> CA certificate*.
+Reload the page: no warning. The certificate names the PC's IP, so give the PC a fixed IP in your router
+(or rerun the script when it changes). Never share `rootCA-key.pem` (in `mkcert -CAROOT`); delete `rootCA.pem`
+from the Inbox afterwards if you like. `./scripts/make-cert.sh --self-signed` skips mkcert but Chrome keeps warning.
 
 ## Phase 2: touchpad, gyro, terminal
 
 ### Touchpad (Trackpad tab)
-One finger = move, tap = click, two-finger tap = right click, two-finger drag = scroll,
-tap-then-hold-and-drag = drag & drop. The Left/Middle/Right buttons are hold buttons (thumb drag & drop).
+A laptop touchpad and nothing else: a pad, **Left** and **Right** buttons, and a small **Touch | Tilt** switch.
+Touch mode: one finger = move, tap = click, two-finger tap = right click, two-finger drag = scroll
+(natural direction), tap-then-hold-and-drag = drag & drop; hold Left/Right for thumb drag & drop.
 Motion is coalesced on the phone and again on the PC (one OS event per flush, `input.max_rate_hz`),
 buttons are never reordered relative to motion, queues are bounded, and every held button is released
-when the socket closes, the tab is left, or you press **STOP**.
+when the socket closes or the tab is left.
 
 Backend: X11 **XTEST** through `python-xlib` (no subprocess per event). Wayland or a missing display
 is reported in the Trackpad tab with the reason and the fix, never silently ignored.
@@ -62,24 +76,27 @@ is reported in the Trackpad tab with the reason and the fix, never silently igno
 If Huginn runs as a systemd user service and cannot see your display:
 `systemctl --user import-environment DISPLAY XAUTHORITY && systemctl --user restart huginn`.
 
-### Gyro air-mouse
-Needs **HTTPS** (Chrome blocks motion sensors on plain HTTP): run `scripts/make-cert.sh`, see Phase 1 notes.
-Turn **Gyro** on, press **Calibrate** with the phone still, and (default) hold a finger on the pad to
-"clutch" the pointer. Dead zone, speed, orientation (flat/upright) and Invert X/Y are in *Settings*.
-The red **STOP** button is the kill-switch; gyro also switches off when the tab is hidden or the link drops.
+### Tilt mode (phone as a TV remote)
+Needs **HTTPS** (Chrome blocks motion sensors on plain HTTP). Hold the phone **flat, screen up, top edge
+pointing at the monitor**, switch to *Tilt* and keep it still for a second (automatic calibration).
+Then rest your thumb on the pad and aim: top edge up = pointer up, down = down, turn left = left, turn right =
+right. The thumb is the clutch: lift it to reposition your hand without moving the pointer. A quick tap on the pad
+clicks. Switching back to *Touch* (or leaving the tab / locking the phone) is the kill-switch.
+The horizontal axis follows the world's vertical (from gravity), so it stays correct if the phone is slightly tilted.
+Speed and dead zone are the `TILT` constants at the top of `muninn/tilt.js`.
 
 ### Terminal
-Quick-actions are an allowlist from `config.yaml` (`terminal.actions`, merged over the built-ins).
-They run **without a shell**: `argv` is a list, parameters must match `choices`/`pattern` and become one
-argv element each, and values starting with `-` are rejected. Output streams live (stdout/stderr),
-shows the working directory and exit code, **Cancel** sends SIGINT (then SIGTERM/SIGKILL after 3 s),
-commands have a timeout and an output cap, and a running command is stopped if the phone disconnects.
-Scrollback (5000 lines) lives in the browser.
-
-**Raw mode** (an interactive PTY shell) is off by default. It only appears when
-`terminal.raw_enabled: true`, and then gives the phone your full user permissions: enable it only on
-HTTPS/Tailscale. It is a line-based console: ANSI colours are stripped and full-screen programs
-(vim, htop) will not render.
+A plain interactive shell on the PC (xterm.js over a PTY) with three extra keys for the phone keyboard:
+**Shift** and **Ctrl** (tap to arm for the next key, e.g. Ctrl then `c` = Ctrl-C) and **Clear**.
+It is **off by default** because it gives the phone your full user permissions. Turn it on in
+`~/.config/huginn/config.yaml`:
+```yaml
+terminal:
+  raw_enabled: true     # optional: raw_shell: /bin/bash
+```
+then `systemctl --user restart huginn`. Enable it only over HTTPS/Tailscale. Leaving the tab keeps the shell;
+closing the page ends it. The earlier quick-action allowlist is still available server-side
+(`terminal.actions`, `/api/terminal/config`) but has no UI now.
 
 ## Development workflow
 Work on a feature branch, run `.venv/bin/python -m pytest -q`, test on the phone, then merge into `main`:
@@ -100,11 +117,12 @@ Use the PC's Tailscale IP or MagicDNS name instead of the LAN IP (`tailscale ip 
 - Downloads use short-lived HMAC-signed links (10 min), so the bearer token never appears in a URL.
 - All paths go through `Sandbox.resolve()` (virtual `Root/sub/file`, `..` rejected, symlinks resolved and containment-checked).
 - API delete = move to `~/.local/share/huginn/trash` (no permanent delete over the network).
-- Terminal quick-actions never use a shell (argv lists, validated parameters). Raw mode, the only shell, is off by default.
+- The Terminal tab is a real shell and therefore OFF by default (`terminal.raw_enabled`). The server-side quick-actions never use a shell.
 
 ## Tests
 ```bash
 .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q
+node --test tests/js/*.test.mjs      # optional: needs Node.js
 ```
 
 ## Known limitations (Phases 1-2)
@@ -116,10 +134,10 @@ Use the PC's Tailscale IP or MagicDNS name instead of the LAN IP (`tailscale ip 
 - [ ] Trash restore is manual; stale `.part` files from abandoned uploads are not auto-cleaned yet.
 - [ ] Not tested on real hardware by the author of this scaffold: systemd unit, mkcert flow, Android Chrome behaviour.
 - [ ] Wayland: no pointer injection yet (needs a uinput/evdev adapter); Huginn reports it instead of failing silently.
-- [ ] Gyro axis mapping is untested on a real phone; use *Invert X/Y* and the orientation selector to adjust.
+- [ ] Tilt directions are verified with synthetic sensor events and unit tests, not on a real phone: if a direction feels reversed, tell me and it is a one-line sign change in `tilt.js`.
 - [ ] Phase 2 UI gestures were exercised with an emulated DOM (jsdom) against a real X server, not on Android Chrome.
-- [ ] Raw terminal is a plain line console (no ANSI rendering, no full-screen apps).
-- [ ] No keyboard/text input from the phone yet.
+- [ ] Terminal keys: Android keyboards have no Tab/Esc/arrow keys, so tab-completion and history (up arrow) are not reachable yet; the soft keyboard behaviour with xterm.js is untested on a real phone.
+- [ ] A terminal session ends when the page closes or the phone drops the connection (no re-attach yet).
 
 ## Roadmap
 - **Phase 3:** generic, config-driven app-control adapters (ports & adapters), clipboard sync, ping phone, lock/suspend, desktop dashboard

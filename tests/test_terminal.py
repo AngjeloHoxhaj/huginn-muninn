@@ -237,3 +237,42 @@ def test_raw_mode_pty_roundtrip_when_enabled(tmp_path, watchdog):
             if m["t"] == "raw_exit":
                 assert m["code"] == 0
                 break
+
+
+def _read_until(ws, needle, limit=200):
+    buf = ""
+    for _ in range(limit):
+        m = json.loads(ws.receive_text())
+        if m["t"] == "raw_out":
+            buf += m["data"]
+            if needle in buf:
+                return buf
+    raise AssertionError(f"{needle!r} not seen in {buf!r}")
+
+
+def test_raw_mode_window_size_follows_resize(tmp_path, watchdog):
+    c, token, _ = make_paired_app(tmp_path, terminal_cfg=tcfg(raw_enabled=True, raw_shell="/bin/sh"))
+    with c.websocket_connect(f"/ws/terminal?token={token}") as ws:
+        ws.send_text(json.dumps({"t": "raw_start", "cols": 100, "rows": 30}))
+        assert json.loads(ws.receive_text())["t"] == "raw_started"
+        ws.send_text(json.dumps({"t": "raw_input", "data": "stty size\n"}))
+        _read_until(ws, "30 100")
+        ws.send_text(json.dumps({"t": "raw_resize", "cols": 120, "rows": 40}))
+        ws.send_text(json.dumps({"t": "raw_input", "data": "stty size\n"}))
+        _read_until(ws, "40 120")
+        ws.send_text(json.dumps({"t": "raw_input", "data": "echo $TERM\n"}))
+        _read_until(ws, "xterm-256color")
+        ws.send_text(json.dumps({"t": "raw_input", "data": "exit\n"}))
+
+
+def test_raw_mode_ctrl_c_reaches_the_foreground_program(tmp_path, watchdog):
+    c, token, _ = make_paired_app(tmp_path, terminal_cfg=tcfg(raw_enabled=True, raw_shell="/bin/sh"))
+    with c.websocket_connect(f"/ws/terminal?token={token}") as ws:
+        ws.send_text(json.dumps({"t": "raw_start"}))
+        assert json.loads(ws.receive_text())["t"] == "raw_started"
+        ws.send_text(json.dumps({"t": "raw_input", "data": "sleep 60\n"}))
+        time.sleep(0.3)
+        ws.send_text(json.dumps({"t": "raw_input", "data": "\x03"}))       # what the Ctrl button + "c" sends
+        ws.send_text(json.dumps({"t": "raw_input", "data": "echo alive-$((1+1))\n"}))
+        _read_until(ws, "alive-2")                                           # the shell got its prompt back
+        ws.send_text(json.dumps({"t": "raw_input", "data": "exit\n"}))
