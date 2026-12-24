@@ -2,6 +2,7 @@ import { Sha256 } from "./sha256.js";
 import "./trackpad.js";   // Phase 2: self-initialising tab modules
 import "./terminal.js";
 import "./device.js";
+import "./media.js";
 
 // ---------- helpers (no innerHTML anywhere: file names are untrusted) ----------
 const $ = (s, r = document) => r.querySelector(s);

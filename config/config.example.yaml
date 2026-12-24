@@ -2,8 +2,8 @@
 server:
   host: 0.0.0.0        # use 127.0.0.1 if you only reach Huginn via Tailscale serve / a reverse proxy
   port: 8000
-  tls_cert: /home/aggelos/.config/huginn/tls/huginn.pem
-  tls_key: /home/aggelos/.config/huginn/tls/huginn-key.pem
+  tls_cert: null       # set both to enable HTTPS (see scripts/make-cert.sh)
+  tls_key: null
 
 # Allowlisted roots. The phone can ONLY see these (symlinks leaving a root are blocked).
 roots:
@@ -47,3 +47,11 @@ terminal:
       argv: [git, -C, "{repo}", status, -sb]
       params:
         repo: {choices: [/home/you/projects/example]}
+
+media:                     # Media tab (Phase 3a): YouTube/YT Music in browsers, Spotify, VLC, mpv, ...
+  enabled: true
+  backend: auto            # auto | mpris | mock (mock = fake players for a dry run)
+  # default_player: spotify          # used when several players are idle (substring of the player's name)
+  # preferred_players: [spotify, firefox, vlc]   # tie-break order, same matching
+  poll_interval: 1.0       # seconds between state checks pushed to the phone
+

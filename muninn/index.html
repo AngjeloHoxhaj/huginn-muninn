@@ -40,7 +40,26 @@
       <p id="files-msg" class="msg"></p>
     </section>
 
-    <section id="tab-apps" class="tab" hidden><p class="stub">Strawberry, Steam &amp; app adapters arrive in Phase 3.</p></section>
+    <section id="tab-media" class="tab" hidden>
+      <div id="md-banner" class="banner" hidden></div>
+      <label class="md-src">Source <select id="md-player"></select></label>
+      <article class="card md-card">
+        <div id="md-art" class="md-art none"></div>
+        <div class="md-meta"><div id="md-title" class="md-title"></div><div id="md-artist" class="md-artist"></div><div id="md-source" class="md-source"></div></div>
+        <input id="md-seek" type="range" min="0" max="0" step="1" value="0" disabled aria-label="Seek">
+        <div class="md-times"><span id="md-pos">–:––</span><span id="md-dur">–:––</span></div>
+        <div class="md-controls">
+          <button id="md-prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 6h2v12H6zM20 6v12L9.5 12z"/></svg></button>
+          <button id="md-play" class="md-play" aria-label="Play or pause">
+            <svg class="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+            <svg class="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+          </button>
+          <button id="md-next" aria-label="Next"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M16 6h2v12h-2zM4 6l10.5 6L4 18z"/></svg></button>
+        </div>
+        <label class="md-vol">Volume <input id="md-vol" type="range" min="0" max="1" step="0.01" value="0" disabled></label>
+      </article>
+      <article class="card"><header class="card-h"><h3>Up next</h3></header><ul id="md-queue" class="filelist"></ul><p id="md-queue-empty" class="hint"></p></article>
+    </section>
     <section id="tab-terminal" class="tab fill" hidden>
       <div id="term-msg" class="banner" hidden>The terminal is turned off on the PC. In <code>~/.config/huginn/config.yaml</code> add
         <code>terminal: {raw_enabled: true}</code>, then run <code>systemctl --user restart huginn</code>.</div>
@@ -85,7 +104,7 @@
     <button data-tab="trackpad">Trackpad</button>
     <button data-tab="files">Files</button>
     <button data-tab="terminal">Terminal</button>
-    <button data-tab="apps">Apps</button>
+    <button data-tab="media">Media</button>
   </nav>
 
   <dialog id="dev-dialog"><form method="dialog">

@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import __version__, clipboard, files, input_ws, terminal, uploads
+from . import __version__, clipboard, files, input_ws, media_ws, terminal, uploads
 from .auth import Device
 from .config import Config
 from .sandbox import SandboxError
@@ -95,6 +95,7 @@ def create_app(config: Config) -> FastAPI:
     app.include_router(input_ws.router)
     app.include_router(terminal.router)
     app.include_router(clipboard.router)
+    app.include_router(media_ws.router)
 
     @app.websocket("/ws")
     async def ws_endpoint(ws: WebSocket):

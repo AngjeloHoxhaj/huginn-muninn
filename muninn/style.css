@@ -84,3 +84,22 @@ dialog { background:var(--card); color:var(--fg); border:1px solid var(--line); 
 dialog::backdrop { background:rgba(0,0,0,.7); }
 dialog .row { display:flex; gap:8px; margin-top:12px; } dialog .row button { flex:1; } dialog .row .ghost { margin-top:0; }
 dialog h3 { margin-bottom:6px; }
+
+/* media */
+select { font:inherit; color:var(--fg); background:var(--card2); border:1px solid var(--line); border-radius:16px; padding:12px 14px; width:100%; margin-top:6px; }
+#tab-media.off .md-card { opacity:.4; pointer-events:none; }
+.md-card { text-align:center; }
+.md-art { width:min(68vw,280px); aspect-ratio:1; margin:4px auto 16px; border-radius:22px; overflow:hidden; background:var(--card2); }
+.md-art img { width:100%; height:100%; object-fit:cover; display:block; }
+.md-art.none { background:radial-gradient(circle at 50% 50%, var(--accent) 0 5px, transparent 6px), radial-gradient(#3a3a3a 1.6px, transparent 1.7px) 0 0/14px 14px, var(--card2); }
+.md-title { font:700 22px/1.15 var(--dotfont); letter-spacing:.03em; overflow-wrap:anywhere; }
+.md-artist { color:var(--dim); margin-top:4px; } .md-source { margin-top:6px; font:11px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+.md-card input[type=range] { padding:0; margin:14px 0 0; accent-color:var(--accent); background:none; border:0; }
+.md-times { display:flex; justify-content:space-between; color:var(--dim); font:12px var(--mono); }
+.md-controls { display:flex; justify-content:center; align-items:center; gap:22px; margin:14px 0 6px; }
+.md-controls button { width:56px; height:56px; padding:0; display:flex; align-items:center; justify-content:center; }
+.md-controls button svg { width:26px; height:26px; }
+.md-controls .md-play { width:76px; height:76px; background:var(--fg); color:#000; border-color:var(--fg); }
+.md-controls .md-play svg { width:34px; height:34px; } .md-controls button:disabled { opacity:.35; }
+.md-play .i-pause, .md-play.playing .i-play { display:none; } .md-play.playing .i-pause { display:block; }
+.md-vol { text-align:left; margin:14px 0 0; }
