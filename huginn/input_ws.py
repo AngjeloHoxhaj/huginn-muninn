@@ -53,15 +53,17 @@ class InputSession:
         self.backend, self.cfg = backend, cfg
         self.events: collections.deque[tuple] = collections.deque(maxlen=MAX_QUEUE)
         self.pend_dx = self.pend_dy = 0.0
+        self.pend_raw = False       # pending motion bypasses acceleration (gyro)
         self.pend_sx = self.pend_sy = 0.0
         self.held: set[str] = set()
         self._rem = [0.0, 0.0]
+        self._rem_raw = [0.0, 0.0]
         self.failure: str | None = None
 
     # ---- input side -------------------------------------------------
     def _commit_motion(self) -> None:
         if self.pend_dx or self.pend_dy:
-            self.events.append(("move", self.pend_dx, self.pend_dy))
+            self.events.append(("move", self.pend_dx, self.pend_dy, self.pend_raw))
             self.pend_dx = self.pend_dy = 0.0
 
     def feed(self, msg: dict) -> bool:
@@ -71,6 +73,10 @@ class InputSession:
             dx, dy = _num(msg.get("dx")), _num(msg.get("dy"))
             if dx is None or dy is None:
                 return False
+            raw = msg.get("raw") is True
+            if raw != self.pend_raw:
+                self._commit_motion()    # never mix touch and gyro motion in one event
+                self.pend_raw = raw
             self.pend_dx += dx
             self.pend_dy += dy
             return True
@@ -100,7 +106,12 @@ class InputSession:
     # ---- output side ------------------------------------------------
     def _apply(self, ev: tuple) -> None:
         if ev[0] == "move":
-            ix, iy = accelerate(ev[1], ev[2], self.cfg.sensitivity, self.cfg.acceleration, self._rem)
+            if ev[3]:   # gyro: linear, 1 unit = 1 px, sub-pixel remainder carried over
+                fx, fy = ev[1] + self._rem_raw[0], ev[2] + self._rem_raw[1]
+                ix, iy = math.trunc(fx), math.trunc(fy)
+                self._rem_raw[0], self._rem_raw[1] = fx - ix, fy - iy
+            else:
+                ix, iy = accelerate(ev[1], ev[2], self.cfg.sensitivity, self.cfg.acceleration, self._rem)
             if ix or iy:
                 self.backend.move_rel(ix, iy)
         else:

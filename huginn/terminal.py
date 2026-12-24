@@ -12,6 +12,7 @@ import fcntl
 import json
 import logging
 import os
+import pwd
 import re
 import shlex
 import shutil
@@ -146,6 +147,14 @@ def _signal_group(pid: int, sig: int) -> None:
         pass
 
 
+def login_shell() -> str | None:
+    """The user's login shell from the passwd database ($SHELL is often unset under systemd)."""
+    try:
+        return pwd.getpwuid(os.getuid()).pw_shell or None
+    except KeyError:
+        return None
+
+
 def _kill_if_running(proc: asyncio.subprocess.Process) -> None:
     if proc.returncode is None:
         _signal_group(proc.pid, signal.SIGKILL)
@@ -172,12 +181,14 @@ class RawPty:
         master, slave = os.openpty()
         self.master = master
         self._set_winsize(self.cols, self.rows)
-        env = {**os.environ, "TERM": "xterm-256color"}
+        env = {**os.environ, "TERM": "xterm-256color", "COLORTERM": "truecolor"}
+        env.setdefault("LANG", "C.UTF-8")          # a systemd user service may not inherit a locale
 
         def child_setup() -> None:
             fcntl.ioctl(0, termios.TIOCSCTTY, 0)
 
-        self.proc = subprocess.Popen([self.shell], stdin=slave, stdout=slave, stderr=slave,
+        # "-l": a login shell, so PATH and ~/.profile match a normal terminal even under systemd
+        self.proc = subprocess.Popen([self.shell, "-l"], stdin=slave, stdout=slave, stderr=slave,
                                      cwd=self.cwd, env=env, start_new_session=True,
                                      preexec_fn=child_setup, close_fds=True)
         os.close(slave)
@@ -421,7 +432,7 @@ class TerminalSession:
         if self.busy:
             await self.send({"t": "error", "message": "a command is already running"})
             return
-        shell = self.cfg.raw_shell or os.environ.get("SHELL") or "/bin/bash"
+        shell = self.cfg.raw_shell or os.environ.get("SHELL") or login_shell() or "/bin/bash"
         resolved = shutil.which(shell)
         if resolved is None:
             await self.send({"t": "error", "message": f"shell not found: {shell}"})
