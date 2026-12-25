@@ -34,6 +34,11 @@ class InputConfig:
 
 
 @dataclass
+class UiConfig:
+    enabled: bool = True           # desktop dashboard at http(s)://127.0.0.1:<port>/ui/ (local access only)
+
+
+@dataclass
 class MediaConfig:
     enabled: bool = True
     backend: str = "auto"                  # auto | mpris | mock
@@ -65,6 +70,7 @@ class Config:
     input: InputConfig = field(default_factory=InputConfig)
     terminal: TerminalConfig = field(default_factory=TerminalConfig)
     media: MediaConfig = field(default_factory=MediaConfig)
+    ui: UiConfig = field(default_factory=UiConfig)
 
     @property
     def tls_enabled(self) -> bool:
@@ -124,6 +130,7 @@ def load_config(path: Path | None = None) -> Config:
             acceleration=float(inp.get("acceleration", 0.6)),
             scroll_step_px=max(1, int(inp.get("scroll_step_px", 40))),
         ),
+        ui=UiConfig(enabled=bool((raw.get("ui") or {}).get("enabled", True))),
         media=MediaConfig(
             enabled=bool(media.get("enabled", True)),
             backend=str(media.get("backend", "auto")),

@@ -11,6 +11,7 @@ from .auth import Device, DeviceStore, PairingManager, load_or_create_secret
 from .config import Config
 from .input_backends import InputService
 from .media_service import MediaService
+from .presence import ConnectionRegistry
 from .sandbox import Sandbox
 
 
@@ -23,6 +24,7 @@ class Services:
     secret: bytes
     input: InputService
     media: MediaService
+    connections: ConnectionRegistry
     upload_locks: dict[str, asyncio.Lock] = field(default_factory=dict)
 
     @property
@@ -50,6 +52,7 @@ def build_services(config: Config) -> Services:
         secret=load_or_create_secret(state / "secret.key"),
         input=InputService(config.input),
         media=MediaService(config.media),
+        connections=ConnectionRegistry(),
     )
 
 
@@ -79,4 +82,7 @@ def require_loopback(request: Request) -> None:
 def ws_device(ws: WebSocket) -> Device | None:
     """Authenticate a WebSocket handshake (token in the query string)."""
     svc: Services = ws.app.state.services
-    return svc.devices.verify(ws.query_params.get("token"))
+    device = svc.devices.verify(ws.query_params.get("token"))
+    if device is not None:
+        svc.connections.register(device.id, ws)          # lets the dashboard see it and cut it off on unpair
+    return device

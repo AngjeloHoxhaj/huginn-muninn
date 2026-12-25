@@ -98,6 +98,20 @@ then `systemctl --user restart huginn`. Enable it only over HTTPS/Tailscale. Lea
 closing the page ends it. The earlier quick-action allowlist is still available server-side
 (`terminal.actions`, `/api/terminal/config`) but has no UI now.
 
+## Desktop dashboard (Huginn UI)
+A desktop window for the PC with **Home** and **Media**: pair a phone (popup with QR code, pairing code and links),
+see which phones are online, **Unpair** them (token revoked and live connections cut at once), and control playback.
+```bash
+.venv/bin/python -m huginn ui              # opens http(s)://127.0.0.1:8000/ui/ as an app window (Chromium/Chrome/Brave), else your browser
+./scripts/install-desktop-entry.sh         # adds "Huginn" to the application menu
+```
+It is only reachable from this PC: the admin API (`/api/admin/*`, `/ws/admin/media`) requires a loopback peer, a local
+`Host` (blocks DNS rebinding), a same-origin request and an `X-Huginn-Admin` header (other websites cannot send it).
+Do not put Huginn behind a reverse proxy on this PC without turning the dashboard off (`ui.enabled: false`).
+Architecture: `huginn/dashboard/service.py` is the core and only knows the ports in `ports.py`; `adapters.py` implements them
+on the device store, pairing manager, QR renderer and media service; `http.py` is the FastAPI adapter; `huginn/ui/` is the front end
+(`api.js` and `socket.js` are its adapters, `media-view.js` takes any transport, so Muninn can reuse it later).
+
 ### Media tab (Phase 3a)
 Controls whatever is playing on the PC through **MPRIS2 over D-Bus**: browsers (YouTube, YT Music), Spotify, VLC, mpv...
 The newest player that starts playing is controlled automatically; pick another in *Source* (Auto returns to the default).

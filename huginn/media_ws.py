@@ -137,8 +137,12 @@ async def media_socket(ws: WebSocket):
     if ws_device(ws) is None:
         await ws.close(code=1008)
         return
-    svc: Services = ws.app.state.services
     await ws.accept()
+    await run_media_stream(ws, ws.app.state.services)
+
+
+async def run_media_stream(ws: WebSocket, svc: Services) -> None:
+    """Push media state to an accepted socket and run its commands (Muninn and the desktop dashboard share this)."""
     send_lock = asyncio.Lock()
     last = {"key": None, "t": 0.0, "pos": 0.0, "playing": False}
 

@@ -55,3 +55,6 @@ media:                     # Media tab (Phase 3a): YouTube/YT Music in browsers,
   # preferred_players: [spotify, firefox, vlc]   # tie-break order, same matching
   poll_interval: 1.0       # seconds between state checks pushed to the phone
 
+ui:                        # desktop dashboard at http(s)://127.0.0.1:<port>/ui/ (this PC only)
+  enabled: true
+

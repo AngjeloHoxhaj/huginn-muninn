@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Huginn</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <aside class="side">
+    <div class="brand dot-font">HUGINN</div>
+    <nav id="nav">
+      <button data-page="home" class="active">Home</button>
+      <button data-page="media">Media</button>
+    </nav>
+    <div class="side-foot"><i id="srv-dot" class="dot"></i><span id="srv-text">Connecting…</span></div>
+  </aside>
+  <main class="content">
+    <section id="page-home" class="page"></section>
+    <section id="page-media" class="page" hidden></section>
+  </main>
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

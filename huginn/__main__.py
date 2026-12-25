@@ -51,15 +51,39 @@ def cmd_pair(args) -> int:
     return 0
 
 
+def cmd_ui(args) -> int:
+    """Open the desktop dashboard in an app-style window (Chromium-based browsers) or the default browser."""
+    import shutil
+    import subprocess
+    import webbrowser
+
+    cfg = load_config(args.config)
+    url = f"{'https' if cfg.tls_enabled else 'http'}://127.0.0.1:{cfg.port}/ui/"
+    ctx = ssl._create_unverified_context() if cfg.tls_enabled else None   # loopback only
+    try:
+        urllib.request.urlopen(url, context=ctx, timeout=3).close()
+    except OSError as e:
+        print(f"Huginn is not reachable at {url} ({e}). Start it: systemctl --user start huginn", file=sys.stderr)
+        return 1
+    for browser in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "brave-browser", "microsoft-edge"):
+        exe = shutil.which(browser)
+        if exe:
+            subprocess.Popen([exe, f"--app={url}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            return 0
+    webbrowser.open(url)
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(prog="huginn")
     p.add_argument("--config", type=lambda s: __import__("pathlib").Path(s), default=None)
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("run")
     sub.add_parser("pair")
+    sub.add_parser("ui")
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-    return {"pair": cmd_pair}.get(args.cmd, cmd_run)(args)
+    return {"pair": cmd_pair, "ui": cmd_ui}.get(args.cmd, cmd_run)(args)
 
 
 if __name__ == "__main__":
