@@ -11,11 +11,11 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import __version__, files, input_ws, terminal, uploads
+from . import __version__, clipboard, files, input_ws, media_ws, terminal, uploads
 from .auth import Device
 from .config import Config
 from .sandbox import SandboxError
-from .services import Services, build_services, get_services, require_device, require_loopback
+from .services import Services, build_services, get_services, require_device, require_loopback, ws_device
 
 log = logging.getLogger("huginn")
 
@@ -94,11 +94,13 @@ def create_app(config: Config) -> FastAPI:
     app.include_router(uploads.router)
     app.include_router(input_ws.router)
     app.include_router(terminal.router)
+    app.include_router(clipboard.router)
+    app.include_router(media_ws.router)
 
     @app.websocket("/ws")
     async def ws_endpoint(ws: WebSocket):
         # Authenticate BEFORE accepting: a rejected handshake never opens a socket.
-        device = services.devices.verify(ws.query_params.get("token"))
+        device = ws_device(ws)
         if device is None:
             await ws.close(code=1008)
             return
@@ -120,6 +122,13 @@ def create_app(config: Config) -> FastAPI:
                 await ws.close()
             except RuntimeError:
                 pass
+
+    if config.ui.enabled:                       # desktop dashboard: local-only API + static UI at /ui/
+        from .dashboard import UI_DIR, build_dashboard, http as dashboard_http
+        app.state.dashboard = build_dashboard(services, lan_addresses)
+        app.include_router(dashboard_http.router)
+        if UI_DIR.is_dir():
+            app.mount("/ui", StaticFiles(directory=UI_DIR, html=True), name="ui")   # before "/" so Muninn does not shadow it
 
     if config.muninn_dir.is_dir():
         app.mount("/", StaticFiles(directory=config.muninn_dir, html=True), name="muninn")

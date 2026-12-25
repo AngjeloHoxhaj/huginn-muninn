@@ -58,6 +58,28 @@ def test_button_order_relative_to_motion_is_preserved():
     assert s.held == set()
 
 
+def test_raw_motion_bypasses_acceleration_and_is_not_mixed_with_touch_motion():
+    s, b = sess(acceleration=2.0, sensitivity=3.0)       # touch motion would be scaled heavily
+    s.feed({"t": "m", "dx": 10, "dy": 0, "raw": True})
+    s.feed({"t": "m", "dx": 0.5, "dy": 0.5, "raw": True})
+    s.flush()
+    assert b.events == [("move", 10, 0)]                  # linear; the 0.5 px remainder is carried over
+    s.feed({"t": "m", "dx": 0.6, "dy": 0.6, "raw": True})
+    s.flush()
+    assert b.events[-1] == ("move", 1, 1)                 # 0.5 + 0.6 -> 1 px, not lost
+    s.feed({"t": "m", "dx": 5, "dy": 0})                  # touch motion: sensitivity/acceleration applied
+    s.feed({"t": "m", "dx": 5, "dy": 0, "raw": True})     # switching kinds commits the previous one first
+    s.flush()
+    assert b.events[-2][1] > 5 * 3 and b.events[-1] == ("move", 5, 0)
+
+
+def test_non_boolean_raw_flag_is_treated_as_touch_motion():
+    s, b = sess()
+    s.feed({"t": "m", "dx": 4, "dy": 0, "raw": "yes"})
+    s.flush()
+    assert b.events == [("move", 4, 0)]
+
+
 def test_scroll_accumulates_in_steps():
     s, b = sess(scroll_step_px=40)
     s.feed({"t": "s", "dx": 0, "dy": 30})

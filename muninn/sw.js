@@ -1,6 +1,6 @@
 // App-shell cache only. /api and /ws are never cached.
-const CACHE = "muninn-shell-v2";
-const SHELL = ["./", "index.html", "app.js", "common.js", "trackpad.js", "terminal.js", "sha256.js", "style.css", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE = "muninn-shell-v5";
+const SHELL = ["./", "index.html", "app.js", "common.js", "trackpad.js", "device.js", "media.js", "termkeys.js", "terminal.js", "sha256.js", "style.css", "vendor/xterm.js", "vendor/xterm.css", "vendor/addon-fit.js", "vendor/doto-700.woff2", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -11,7 +11,7 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/ui/")) return;
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(e.request);

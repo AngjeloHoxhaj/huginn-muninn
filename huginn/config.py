@@ -34,6 +34,20 @@ class InputConfig:
 
 
 @dataclass
+class UiConfig:
+    enabled: bool = True           # desktop dashboard at http(s)://127.0.0.1:<port>/ui/ (local access only)
+
+
+@dataclass
+class MediaConfig:
+    enabled: bool = True
+    backend: str = "auto"                  # auto | mpris | mock
+    default_player: str | None = None      # substring of the player's name, e.g. "spotify"
+    preferred_players: list[str] = field(default_factory=list)   # tie-break order, same matching
+    poll_interval: float = 1.0             # seconds between state checks pushed to the phone
+
+
+@dataclass
 class TerminalConfig:
     actions: list[dict[str, Any]] = field(default_factory=list)  # merged over built-ins
     raw_enabled: bool = False
@@ -55,6 +69,8 @@ class Config:
     pairing_ttl_seconds: int = 300
     input: InputConfig = field(default_factory=InputConfig)
     terminal: TerminalConfig = field(default_factory=TerminalConfig)
+    media: MediaConfig = field(default_factory=MediaConfig)
+    ui: UiConfig = field(default_factory=UiConfig)
 
     @property
     def tls_enabled(self) -> bool:
@@ -84,6 +100,7 @@ def load_config(path: Path | None = None) -> Config:
     pairing = raw.get("pairing") or {}
     inp = raw.get("input") or {}
     term = raw.get("terminal") or {}
+    media = raw.get("media") or {}
     roots_raw = raw.get("roots") or _default_roots()
 
     roots: dict[str, Path] = {}
@@ -112,6 +129,14 @@ def load_config(path: Path | None = None) -> Config:
             sensitivity=float(inp.get("sensitivity", 1.0)),
             acceleration=float(inp.get("acceleration", 0.6)),
             scroll_step_px=max(1, int(inp.get("scroll_step_px", 40))),
+        ),
+        ui=UiConfig(enabled=bool((raw.get("ui") or {}).get("enabled", True))),
+        media=MediaConfig(
+            enabled=bool(media.get("enabled", True)),
+            backend=str(media.get("backend", "auto")),
+            default_player=str(media["default_player"]) if media.get("default_player") else None,
+            preferred_players=[str(p) for p in (media.get("preferred_players") or [])],
+            poll_interval=max(0.05, min(10.0, float(media.get("poll_interval", 1.0)))),
         ),
         terminal=TerminalConfig(
             actions=list(term.get("actions") or []),
