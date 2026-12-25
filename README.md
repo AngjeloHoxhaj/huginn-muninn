@@ -46,20 +46,6 @@ If `ufw` is on: `sudo ufw allow from 192.168.0.0/16 to any port 8000 proto tcp`.
 3. **Tilt, PWA install and the service worker need HTTPS.** See *HTTPS without the "not private" warning* below.
    Over plain HTTP everything else works in the browser tab.
 
-## HTTPS without the "not private" warning
-Chrome warns because it does not trust the certificate's CA. Fix it once:
-```bash
-sudo apt install mkcert libnss3-tools
-./scripts/make-cert.sh        # makes the cert, copies the PUBLIC rootCA.pem into ~/Huginn-Inbox, prints the config lines
-```
-Add the `tls_cert` / `tls_key` lines it prints under `server:` in `~/.config/huginn/config.yaml`, then
-`systemctl --user restart huginn`. On the phone: open `https://<pc-ip>:8000` and choose *Advanced -> Proceed*
-(this one time), download `rootCA.pem` from Files -> Inbox, then
-*Settings -> Security & privacy -> More security & privacy -> Encryption & credentials -> Install a certificate -> CA certificate*.
-Reload the page: no warning. The certificate names the PC's IP, so give the PC a fixed IP in your router
-(or rerun the script when it changes). Never share `rootCA-key.pem` (in `mkcert -CAROOT`); delete `rootCA.pem`
-from the Inbox afterwards if you like. `./scripts/make-cert.sh --self-signed` skips mkcert but Chrome keeps warning.
-
 ## Phase 2: touchpad, gyro, terminal
 
 ### Touchpad (Trackpad tab)
