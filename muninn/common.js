@@ -1,3 +1,5 @@
+import { normalizeServer } from "./pairlink.js";
+
 // Shared helpers for the Phase 2 modules (trackpad.js, terminal.js).
 export const $ = (s, r = document) => r.querySelector(s);
 
@@ -15,13 +17,26 @@ export const el = (tag, props = {}, ...kids) => {
 export const getToken = () => localStorage.getItem("muninn.token");
 export const haptic = (ms = 10) => navigator.vibrate?.(ms);
 
+// Where Huginn lives. "" = the page itself was served by Huginn (browser / PWA). The Android app, whose UI is
+// bundled in the APK, stores the PC's address here when it pairs.
+const SERVER_KEY = "muninn.server";
+export const isNative = () => !!window.Capacitor?.isNativePlatform?.();
+export const serverBase = () => localStorage.getItem(SERVER_KEY) || "";
+export function setServer(url) {
+  const n = normalizeServer(url);
+  if (n) localStorage.setItem(SERVER_KEY, n); else localStorage.removeItem(SERVER_KEY);
+  return n;
+}
+export const apiUrl = (path) => serverBase() + path;
+
 export function wsUrl(path) {
-  const scheme = location.protocol === "https:" ? "wss" : "ws";
-  return `${scheme}://${location.host}${path}?token=${encodeURIComponent(getToken())}`;
+  const base = serverBase();
+  const origin = base ? base.replace(/^http/, "ws") : `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
+  return `${origin}${path}?token=${encodeURIComponent(getToken())}`;
 }
 
 export async function apiGet(path) {
-  const r = await fetch(path, { headers: { Authorization: `Bearer ${getToken()}` } });
+  const r = await fetch(apiUrl(path), { headers: { Authorization: `Bearer ${getToken()}` } });
   if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
   return r.json();
 }

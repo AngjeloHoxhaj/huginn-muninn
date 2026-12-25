@@ -6,6 +6,7 @@ from typing import Callable
 
 from .. import __version__
 from ..auth import DeviceStore, PairingManager
+from ..links import app_link
 from ..presence import ConnectionRegistry
 from .ports import DeviceView, HostInfo, PairingOffer
 
@@ -33,8 +34,8 @@ class PairingManagerAdapter:
 
     def new_offer(self) -> PairingOffer:
         code = self._manager.new_code()
-        urls = [f"{self._scheme()}://{h}:{self._port}/#pair={code}" for h in self._hosts()]
-        return PairingOffer(code, self._manager.ttl, urls)
+        bases = [f"{self._scheme()}://{h}:{self._port}" for h in self._hosts()]
+        return PairingOffer(code, self._manager.ttl, [f"{b}/#pair={code}" for b in bases], [app_link(b, code) for b in bases])
 
 
 class QrSvgAdapter:

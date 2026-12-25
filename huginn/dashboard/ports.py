@@ -5,7 +5,7 @@ Huginn's existing infrastructure; http.py is the driving adapter (FastAPI) that 
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 
@@ -24,6 +24,7 @@ class PairingOffer:
     code: str
     expires_in: int
     urls: list[str]
+    app_urls: list[str] = field(default_factory=list)   # muninn:// deep links for the Android app
 
 
 @dataclass(frozen=True)

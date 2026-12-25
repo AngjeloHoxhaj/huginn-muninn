@@ -1,5 +1,5 @@
 // Media tab: now playing, transport, seek, volume, player switch, Up Next. Talks to Huginn's /ws/media.
-import { $, el, haptic, ManagedSocket, onTabActive } from "./common.js";
+import { $, apiUrl, el, haptic, ManagedSocket, onTabActive } from "./common.js";
 
 const fmt = (s) => {
   if (s == null || !Number.isFinite(s)) return "–:––";
@@ -37,7 +37,7 @@ function renderArt(now) {
   if (key === artShown) return;
   artShown = key;
   if (!url) { art.className = "md-art none"; art.replaceChildren(); return; }
-  const img = el("img", { src: url, alt: "album art" });
+  const img = el("img", { src: apiUrl(url), alt: "album art" });
   img.addEventListener("error", () => { art.className = "md-art none"; art.replaceChildren(); });
   art.className = "md-art"; art.replaceChildren(img);
 }

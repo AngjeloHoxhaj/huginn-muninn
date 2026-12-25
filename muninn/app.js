@@ -1,4 +1,6 @@
 import { Sha256 } from "./sha256.js";
+import { apiUrl, isNative, serverBase, setServer, wsUrl } from "./common.js";
+import { normalizeServer, parsePairLink, serverCandidates } from "./pairlink.js";
 import "./trackpad.js";   // Phase 2: self-initialising tab modules
 import "./terminal.js";
 import "./device.js";
@@ -41,7 +43,7 @@ async function api(path, { method = "GET", json, body, headers = {} } = {}) {
   const h = { ...headers };
   if (auth.token) h.Authorization = `Bearer ${auth.token}`;
   if (json !== undefined) { h["Content-Type"] = "application/json"; body = JSON.stringify(json); }
-  const r = await fetch(path, { method, headers: h, body });
+  const r = await fetch(apiUrl(path), { method, headers: h, body });
   if (r.status === 401 && auth.token) {
     auth.clear(); socket.stop(); renderConnect(); showTab("connect");
     throw new ApiError(401, "Not paired");
@@ -73,8 +75,7 @@ const socket = {
   stop() { this.stopped = true; clearTimeout(this.timer); clearInterval(this.pingTimer); this.ws?.close(); setRtt(null); },
   open() {
     if (this.stopped || !auth.token) return;
-    const scheme = location.protocol === "https:" ? "wss" : "ws";
-    const ws = new WebSocket(`${scheme}://${location.host}/ws?token=${encodeURIComponent(auth.token)}`);
+    const ws = new WebSocket(wsUrl("/ws"));
     this.ws = ws;
     ws.onopen = () => {
       this.attempt = 0;
@@ -107,17 +108,41 @@ function setRtt(ms) {
 }
 
 // ---------- connect tab ----------
-async function pair(code, deviceName) {
+async function pair(code, deviceName, serverInput) {
   const msg = $("#connect-msg");
   msg.className = "msg"; msg.textContent = "Pairing…";
+  const previous = serverBase();
   try {
-    const r = await api("/api/pair", { method: "POST", json: { code, device_name: deviceName } });
+    const link = parsePairLink(code);                         // a pasted muninn:// or https:// pairing link works too
+    if (link) { code = link.code; if (link.server) serverInput = link.server; }
+    const candidates = isNative() || serverInput ? serverCandidates(serverInput) : [""];
+    if (!candidates.length) throw new Error("Enter the PC address, e.g. https://192.168.1.5:8000");
+    let r = null, failure = null;
+    for (const base of candidates) {
+      setServer(base);
+      try { r = await api("/api/pair", { method: "POST", json: { code, device_name: deviceName } }); break; }
+      catch (e) { failure = e; if (e instanceof ApiError) break; }   // the PC answered (wrong code...): do not try other schemes
+    }
+    if (!r) {
+      throw failure instanceof ApiError ? failure
+        : new Error(`Cannot reach the PC at ${serverInput}. Same Wi-Fi? Port open? With https the PC's CA must be installed on the phone.`);
+    }
     auth.set(r.token);
     msg.textContent = "";
     socket.start(); renderConnect(); showTab("files");
   } catch (e) {
+    setServer(previous);
     msg.className = "msg err"; msg.textContent = e.message;
   }
+}
+
+/** Android app: pairing links opened from outside (camera / Lens / another app) arrive as appUrlOpen. */
+function listenForPairLinks() {
+  const App = window.Capacitor?.registerPlugin?.("App");
+  if (!App) return;
+  const handle = (url) => { const link = url && parsePairLink(url); if (link) pair(link.code, $("#device-name").value, link.server); };
+  App.addListener?.("appUrlOpen", (e) => handle(e.url));
+  App.getLaunchUrl?.().then((r) => handle(r?.url)).catch(() => {});
 }
 
 async function renderConnect() {
@@ -145,8 +170,8 @@ async function renderConnect() {
         } }, "Revoke")))));
   } catch { /* 401 handled in api() */ }
 }
-$("#btn-pair").addEventListener("click", () => pair($("#pair-code").value, $("#device-name").value));
-$("#btn-unpair").addEventListener("click", () => { auth.clear(); socket.stop(); renderConnect(); });
+$("#btn-pair").addEventListener("click", () => pair($("#pair-code").value, $("#device-name").value, $("#server-url").value));
+$("#btn-unpair").addEventListener("click", () => { auth.clear(); setServer(""); socket.stop(); renderConnect(); });
 
 // ---------- files tab ----------
 const state = { cwd: "" };
@@ -197,7 +222,9 @@ function renderEntry(e) {
 async function download(e) {
   try {
     const { url } = await api("/api/files/link", { method: "POST", json: { path: e.path } });
-    const a = el("a", { href: url, download: e.name });
+    const full = apiUrl(url);
+    if (isNative()) { window.open(full, "_system"); return; }   // a WebView has no download manager: the system browser fetches the signed link
+    const a = el("a", { href: full, download: e.name });
     document.body.append(a); a.click(); a.remove();
   } catch (err) { flash(err.message); }
 }
@@ -288,7 +315,9 @@ $("#file-input").addEventListener("change", async (ev) => {
 
 // ---------- boot ----------
 async function boot() {
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && !isNative()) navigator.serviceWorker.register("sw.js").catch(() => {});   // the APK already holds the files
+  $("#server-row").hidden = !isNative();
+  if (isNative()) listenForPairLinks();
   const m = location.hash.match(/^#pair=([A-Za-z0-9-]+)/);
   if (m) {
     history.replaceState(null, "", location.pathname);   // keep the code out of history
@@ -296,7 +325,7 @@ async function boot() {
     return;
   }
   const initial = (location.hash || "#connect").slice(1);
-  if (auth.token) { socket.start(); showTab(document.getElementById(`tab-${initial}`) ? initial : "files"); }
+  if (auth.token && (serverBase() || !isNative())) { socket.start(); showTab(document.getElementById(`tab-${initial}`) ? initial : "files"); }
   else showTab("connect");
 }
 boot();

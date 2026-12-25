@@ -6,7 +6,7 @@ const groups = (code) => (code.match(/.{1,5}/g) || [code]).join(" ");
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export function mountHome(root, { api, toast, onHost }) {
-  let timer = null, countdown = null, knownIds = null, expiresAt = 0;
+  let timer = null, countdown = null, knownIds = null, expiresAt = 0, offer = null, mode = "app";
 
   const hostInfo = el("dl"), count = el("span", { class: "pill" }, "0"), devices = el("div", { class: "list" });
   const pairBtn = el("button", { class: "primary", onclick: () => openPairing() }, "Pair a phone");
@@ -19,20 +19,34 @@ export function mountHome(root, { api, toast, onHost }) {
   // ---- pairing popup ----
   const qrImg = el("img", { alt: "pairing QR code", width: "220", height: "220" });
   const codeBox = el("div", { class: "pair-code" }), expiry = el("p", { class: "hint" }), links = el("ul", { class: "list links" });
+  const appBtn = el("button", { class: "on", onclick: () => setMode("app") }, "Muninn app");
+  const webBtn = el("button", { onclick: () => setMode("web") }, "Browser");
   const pairDialog = el("dialog", {}, el("h3", {}, "Pair a phone"),
-    el("p", { class: "hint" }, "On the phone, scan the QR code with the camera (same Wi-Fi), or open a link below, or type the code in Muninn."),
+    el("p", { class: "hint" }, "Scan the QR code with the phone camera (same Wi-Fi). Choose “Muninn app” for the Android app or “Browser” for the web version. You can also type the code."),
+    el("div", { class: "seg" }, appBtn, webBtn),
     el("div", { class: "pair-grid" }, el("div", { class: "qr" }, qrImg), el("div", {}, el("label", {}, "Pairing code"), codeBox, expiry)),
     links,
     el("div", { class: "row" }, el("button", { onclick: () => openPairing() }, "New code"), el("button", { class: "primary", onclick: () => pairDialog.close() }, "Close")));
   pairDialog.addEventListener("close", () => clearInterval(countdown));
 
+  function setMode(m) {
+    mode = m;
+    appBtn.classList.toggle("on", m === "app"); webBtn.classList.toggle("on", m === "web");
+    if (offer) renderOffer();
+  }
+  function renderOffer() {
+    const useApp = mode === "app" && offer.app_urls.length;
+    const svg = useApp ? offer.qr_app_svg : offer.qr_svg, urls = useApp ? offer.app_urls : offer.urls;
+    qrImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    links.replaceChildren(...urls.map((u) => el("li", {}, el("code", { class: "grow" }, u),
+      el("button", { onclick: () => navigator.clipboard.writeText(u).then(() => toast("Link copied")) }, "Copy"))));
+  }
+
   async function openPairing() {
     try {
-      const offer = await api.startPairing();
-      qrImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(offer.qr_svg);
+      offer = await api.startPairing();
       codeBox.textContent = groups(offer.code);
-      links.replaceChildren(...offer.urls.map((u) => el("li", {}, el("code", { class: "grow" }, u),
-        el("button", { onclick: () => navigator.clipboard.writeText(u).then(() => toast("Link copied")) }, "Copy"))));
+      renderOffer();
       expiresAt = Date.now() + offer.expires_in * 1000;
       clearInterval(countdown);
       const tickCountdown = () => {
@@ -91,5 +105,6 @@ export function mountHome(root, { api, toast, onHost }) {
   return {
     activate() { refresh(); clearInterval(timer); timer = setInterval(refresh, POLL_MS); },
     deactivate() { clearInterval(timer); },
+    openPairing,
   };
 }

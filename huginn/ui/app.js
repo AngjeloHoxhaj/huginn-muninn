@@ -43,4 +43,6 @@ function show(name) {
   pages[name].on();
 }
 document.querySelectorAll("#nav button").forEach((b) => b.addEventListener("click", () => show(b.dataset.page)));
-show(pages[location.hash.slice(1)] ? location.hash.slice(1) : "home");
+const [startPage, startQuery] = location.hash.slice(1).split("?");
+show(pages[startPage] ? startPage : "home");
+if (new URLSearchParams(startQuery || "").get("pair")) home.openPairing();          // "Pair a phone" from the tray menu

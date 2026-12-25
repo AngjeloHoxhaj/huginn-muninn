@@ -112,6 +112,21 @@ Architecture: `huginn/dashboard/service.py` is the core and only knows the ports
 on the device store, pairing manager, QR renderer and media service; `http.py` is the FastAPI adapter; `huginn/ui/` is the front end
 (`api.js` and `socket.js` are its adapters, `media-view.js` takes any transport, so Muninn can reuse it later).
 
+## Apps: Huginn (PC) and Muninn (Android)
+**Huginn desktop app** = tray icon + app window around the dashboard. The window is a separate process (pywebview), the tray
+keeps the daemon reachable (it starts the server itself if the systemd service is not running).
+```bash
+sudo apt install python3-gi gir1.2-webkit2-4.1 gir1.2-ayatanaappindicator3-0.1
+python3 -m venv --system-site-packages .venv && .venv/bin/pip install -r requirements.txt -r requirements-desktop.txt
+.venv/bin/python -m huginn app                 # tray + window   (--background: tray only)
+./scripts/install-desktop-entry.sh --autostart # menu entry, and start in the tray at login
+```
+Use either the tray app or the systemd service as the daemon, not two at once. If the window shows a TLS error, run `mkcert -install`.
+
+**Muninn Android app** = the `muninn/` UI packed into an APK with Capacitor, same HTTP(S) API. Build steps and limits:
+[mobile/README.md](mobile/README.md). Huginn answers cross-origin calls from the app (`server.cors_origins`, default
+`https://localhost`) and the pairing popup shows a `muninn://pair?...` link and QR code for it.
+
 ### Media tab (Phase 3a)
 Controls whatever is playing on the PC through **MPRIS2 over D-Bus**: browsers (YouTube, YT Music), Spotify, VLC, mpv...
 The newest player that starts playing is controlled automatically; pick another in *Source* (Auto returns to the default).

@@ -16,8 +16,9 @@ class DashboardService:
 
     def start_pairing(self) -> dict:
         offer = self.pairing.new_offer()
-        return {"code": offer.code, "expires_in": offer.expires_in, "urls": offer.urls,
-                "qr_svg": self.qr.svg(offer.urls[0]) if offer.urls else ""}
+        return {"code": offer.code, "expires_in": offer.expires_in, "urls": offer.urls, "app_urls": offer.app_urls,
+                "qr_svg": self.qr.svg(offer.urls[0]) if offer.urls else "",
+                "qr_app_svg": self.qr.svg(offer.app_urls[0]) if offer.app_urls else ""}
 
     async def unpair(self, device_id: str) -> bool:
         return await self.devices.remove_device(device_id)

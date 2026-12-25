@@ -56,6 +56,9 @@ class TerminalConfig:
     max_output_bytes: int = 512 * 1024
 
 
+DEFAULT_CORS = ["https://localhost", "http://localhost", "capacitor://localhost"]   # origins of the Muninn Android app
+
+
 @dataclass
 class Config:
     host: str = "0.0.0.0"
@@ -67,6 +70,7 @@ class Config:
     muninn_dir: Path = REPO_ROOT / "muninn"
     max_upload_bytes: int = 64 * 1024**3
     pairing_ttl_seconds: int = 300
+    cors_origins: list[str] = field(default_factory=lambda: list(DEFAULT_CORS))
     input: InputConfig = field(default_factory=InputConfig)
     terminal: TerminalConfig = field(default_factory=TerminalConfig)
     media: MediaConfig = field(default_factory=MediaConfig)
@@ -116,6 +120,7 @@ def load_config(path: Path | None = None) -> Config:
     cfg = Config(
         host=str(server.get("host", "0.0.0.0")),
         port=int(server.get("port", 8000)),
+        cors_origins=[str(o) for o in (server.get("cors_origins") or DEFAULT_CORS)],
         tls_cert=Path(server["tls_cert"]).expanduser() if server.get("tls_cert") else None,
         tls_key=Path(server["tls_key"]).expanduser() if server.get("tls_key") else None,
         roots=roots,

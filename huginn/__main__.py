@@ -39,6 +39,8 @@ def cmd_pair(args) -> int:
     print(f"\nPairing code: {data['code']}   (valid {data['expires_in']}s, single use)\n")
     for u in data["urls"]:
         print("  ", u)
+    for u in data.get("app_urls", []):
+        print("  ", u)
     try:
         import qrcode
         qr = qrcode.QRCode(border=1)
@@ -74,6 +76,16 @@ def cmd_ui(args) -> int:
     return 0
 
 
+def cmd_app(args) -> int:
+    from .desktop import run_tray
+    return run_tray(load_config(args.config), background=args.background, config_path=args.config)
+
+
+def cmd_window(args) -> int:
+    from .desktop import run_window
+    return run_window(load_config(args.config), pair=args.pair)
+
+
 def main() -> int:
     p = argparse.ArgumentParser(prog="huginn")
     p.add_argument("--config", type=lambda s: __import__("pathlib").Path(s), default=None)
@@ -81,9 +93,13 @@ def main() -> int:
     sub.add_parser("run")
     sub.add_parser("pair")
     sub.add_parser("ui")
+    app_p = sub.add_parser("app")
+    app_p.add_argument("--background", action="store_true", help="tray only, do not open the window")
+    win_p = sub.add_parser("window")
+    win_p.add_argument("--pair", action="store_true", help="open the pairing popup")
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-    return {"pair": cmd_pair, "ui": cmd_ui}.get(args.cmd, cmd_run)(args)
+    return {"pair": cmd_pair, "ui": cmd_ui, "app": cmd_app, "window": cmd_window}.get(args.cmd, cmd_run)(args)
 
 
 if __name__ == "__main__":

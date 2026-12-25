@@ -75,8 +75,9 @@
       <div id="connect-unpaired" hidden>
         <h2>Pair with your PC</h2>
         <p class="hint">On the PC run <code>python -m huginn pair</code> and scan the QR code, or type the code here.</p>
+        <label id="server-row" hidden>PC address <input id="server-url" placeholder="https://192.168.1.5:8000" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
         <label>Device name <input id="device-name" value="Nothing Phone" maxlength="64"></label>
-        <label>Pairing code <input id="pair-code" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+        <label>Pairing code or link <input id="pair-code" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
         <button id="btn-pair" class="primary">Pair</button>
       </div>
       <div id="connect-paired" hidden>

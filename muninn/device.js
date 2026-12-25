@@ -1,5 +1,5 @@
 // Home tab: "This phone" card (photo, battery, specs, user, online/offline) and Send clipboard.
-import { $, apiGet, el, getToken, haptic } from "./common.js";
+import { $, apiGet, apiUrl, el, getToken, haptic } from "./common.js";
 
 const KEY = "muninn.profile";
 const PRESET = {
@@ -99,7 +99,7 @@ $("#dev-dialog").addEventListener("close", () => {
 // ---- send clipboard (phone -> PC) ----
 const clipMsg = (t, err = false) => { const m = $("#clip-msg"); m.textContent = t; m.className = err ? "msg err" : "msg"; };
 async function sendText(text) {
-  const r = await fetch("/api/clipboard", { method: "POST",
+  const r = await fetch(apiUrl("/api/clipboard"), { method: "POST",
     headers: { Authorization: `Bearer ${getToken()}`, "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.detail || r.statusText);

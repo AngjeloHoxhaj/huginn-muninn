@@ -7,6 +7,7 @@ import logging
 import socket
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, WebSocket
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -14,6 +15,7 @@ from pydantic import BaseModel
 from . import __version__, clipboard, files, input_ws, media_ws, terminal, uploads
 from .auth import Device
 from .config import Config
+from .links import app_link
 from .sandbox import SandboxError
 from .services import Services, build_services, get_services, require_device, require_loopback, ws_device
 
@@ -54,7 +56,8 @@ def build_api() -> APIRouter:
         scheme = "https" if svc.config.tls_enabled else "http"
         hosts = lan_addresses() + [f"{socket.gethostname()}.local"]
         return {"code": code, "expires_in": svc.pairing.ttl,
-                "urls": [f"{scheme}://{h}:{svc.config.port}/#pair={code}" for h in hosts]}
+                "urls": [f"{scheme}://{h}:{svc.config.port}/#pair={code}" for h in hosts],
+                "app_urls": [app_link(f"{scheme}://{h}:{svc.config.port}", code) for h in hosts]}
 
     @api.post("/pair")
     def pair(body: PairRequest, svc: Services = Depends(get_services)):
@@ -82,6 +85,9 @@ def create_app(config: Config) -> FastAPI:
     services = build_services(config)
     app = FastAPI(title="Huginn", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.services = services
+    # The Muninn Android app serves its UI from https://localhost, so API calls to Huginn are cross-origin.
+    app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins, allow_methods=["*"],
+                       allow_headers=["Authorization", "Content-Type"], max_age=600)
     # Fail fast (with a clear message) if config.yaml contains an invalid terminal action.
     app.state.terminal_registry = terminal.build_registry(config.terminal)
 
